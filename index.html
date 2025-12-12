@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Denmark Public Toilets Dashboard</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fa-solid fa-restroom"></i> Denmark Public Toilets</h1>
+            <p class="subtitle">Interactive dashboard of 900+ facilities with accessibility & amenity data</p>
+        </header>
+
+        <div class="stats-panel">
+            <div class="stat-card" style="border-left: 4px solid var(--color-primary);">
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">Visible Toilets</div>
+            </div>
+            <div class="stat-card" style="border-left: 4px solid #E68161;">
+                <div class="stat-value" id="handicapCount">0</div>
+                <div class="stat-label">Handicap Accessible</div>
+            </div>
+            <div class="stat-card" style="border-left: 4px solid #22C55E;">
+                <div class="stat-value" id="freeCount">0</div>
+                <div class="stat-label">Free Access</div>
+            </div>
+            <div class="stat-card" style="border-left: 4px solid #3B82F6;">
+                <div class="stat-value" id="babyCount">0</div>
+                <div class="stat-label">Baby Changing</div>
+            </div>
+        </div>
+
+        <div class="controls-wrapper">
+            <div class="filter-section">
+                <div class="filter-group">
+                    <label class="filter-label">Primary Type:</label>
+                    <div class="filter-buttons">
+                        <button class="btn btn--primary filter-btn active" data-filter="all">All</button>
+                        <button class="btn btn--secondary filter-btn" data-filter="handicap"><i class="fa-solid fa-wheelchair"></i> Handicap</button>
+                        <button class="btn btn--secondary filter-btn" data-filter="unisex"><i class="fa-solid fa-person-half-dress"></i> Unisex</button>
+                        <button class="btn btn--secondary filter-btn" data-filter="other">Other</button>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">View & Amenities:</label>
+                    <div class="toggle-container">
+                        <label class="toggle-btn" style="border-color: #f59e0b;">
+                            <input type="checkbox" id="toggleHeatmap">
+                            <span style="color: #d97706; font-weight: 700;"><i class="fa-solid fa-fire"></i> Heatmap</span>
+                        </label>
+                        
+                        <label class="toggle-btn">
+                            <input type="checkbox" id="filterFree">
+                            <span><i class="fa-solid fa-money-bill-1-wave"></i> Free Only</span>
+                        </label>
+                        <label class="toggle-btn">
+                            <input type="checkbox" id="filterBaby">
+                            <span><i class="fa-solid fa-baby"></i> Baby Change</span>
+                        </label>
+                        <label class="toggle-btn">
+                            <input type="checkbox" id="filterWater">
+                            <span><i class="fa-solid fa-faucet-drip"></i> Water</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label for="regionSelect" class="filter-label">Region:</label>
+                    <select id="regionSelect" class="form-control region-select">
+                        <option value="all">All Regions</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard">
+            <div class="map-section">
+                <div class="map-layout">
+                    <div class="map-main">
+                        <div id="map">
+                            <button id="locateBtn" class="map-btn locate-btn" title="Find near me">
+                                <i class="fa-solid fa-location-crosshairs"></i>
+                            </button>
+                        </div>
+                        <div class="map-legend">
+                            <div class="legend-item"><span class="legend-dot" style="background: #E68161;"></span> Handicap</div>
+                            <div class="legend-item"><span class="legend-dot" style="background: #9333EA;"></span> Unisex</div>
+                            <div class="legend-item"><span class="legend-dot" style="background: #22C55E;"></span> Pissoir</div>
+                            <div class="legend-item"><span class="legend-dot" style="background: #3B82F6;"></span> Changing Place</div>
+                        </div>
+                    </div>
+                    
+                    <div class="nearby-panel is-hidden" id="nearbyPanel">
+                        <div class="nearby-header">
+                            <h4><i class="fa-solid fa-route"></i> Nearest Alternatives</h4>
+                            <button class="btn-close" id="closeNearbyBtn">×</button>
+                        </div>
+                        <p id="nearbyInfo" class="nearby-info"></p>
+                        <ul id="nearbyList" class="nearby-list"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h3>Type Distribution</h3>
+                    <canvas id="typePieChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Feature Availability</h3>
+                    <canvas id="featuresChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Top 10 Regions (Count)</h3>
+                    <canvas id="topRegionsChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Accessibility Coverage (%)</h3>
+                    <canvas id="handicapPercentChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
